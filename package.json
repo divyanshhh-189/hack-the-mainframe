@@ -1,0 +1,30 @@
+{
+  "name": "hack-the-mainframe",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.175.0",
+    "@react-three/fiber": "^9.1.0",
+    "@react-three/drei": "^10.0.5",
+    "zustand": "^5.0.3",
+    "lucide-react": "^0.487.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@types/three": "^0.175.0",
+    "@tailwindcss/postcss": "^4.0.14",
+    "tailwindcss": "^4.0.14",
+    "typescript": "^5.8.2"
+  }
+}
