@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { GameHUD } from "@/components/GameHUD";
+import { MobileControls } from "@/components/MobileControls";
 import { HackingPanel } from "@/components/HackingPanel";
 import { PauseMenu } from "@/components/PauseMenu";
 import { MissionComplete } from "@/components/MissionComplete";
@@ -39,6 +40,7 @@ export default function GamePage() {
     <main className="relative h-screen w-screen overflow-hidden bg-[#02050e]">
       <GameCanvas />
       <GameHUD />
+      <MobileControls />
       <HackingPanel />
       <PauseMenu />
       <MissionComplete />

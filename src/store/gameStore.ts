@@ -12,6 +12,7 @@ export type GamePhase =
 export type SentinelState = "PATROL" | "SUSPICIOUS" | "DETECTED" | "ATTACK";
 export type GraphicsQuality = "low" | "medium" | "high" | "ultra";
 export type CameraMode = "first_person" | "third_person";
+export type TouchControlsMode = "auto" | "on" | "off";
 
 export interface TerminalInfo {
   id: string;
@@ -74,6 +75,7 @@ interface GameState {
 
   // Camera & Graphics Settings
   cameraMode: CameraMode;
+  touchControls: TouchControlsMode;
   mouseSensitivity: number;
   graphicsQuality: GraphicsQuality;
   showAtmosphericFog: boolean;
@@ -92,6 +94,7 @@ interface GameState {
   setNearbyFragment: (id: string | null) => void;
   setNearExitPortal: (near: boolean) => void;
   openTerminal: (id: string) => void;
+  triggerPrimaryInteract: () => "terminal" | "portal_enter" | "portal_locked" | "none";
   completeTerminalHack: (id: string) => void;
   collectFragment: (id: string) => void;
   setEnergy: (energy: number) => void;
@@ -105,6 +108,7 @@ interface GameState {
   updateSettings: (
     partial: Partial<{
       cameraMode: CameraMode;
+      touchControls: TouchControlsMode;
       mouseSensitivity: number;
       graphicsQuality: GraphicsQuality;
       showAtmosphericFog: boolean;
@@ -164,6 +168,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   cameraMode: "first_person",
+  touchControls: "auto",
   mouseSensitivity: 1.0,
   graphicsQuality: "high",
   showAtmosphericFog: true,
@@ -256,6 +261,27 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     set({ phase: "hacking", activeTerminalId: id });
+  },
+
+  triggerPrimaryInteract: () => {
+    const state = get();
+    if (state.phase !== "playing") return "none";
+    if (state.nearbyTerminalId) {
+      state.openTerminal(state.nearbyTerminalId);
+      return "terminal";
+    }
+    if (state.nearExitPortal) {
+      if (state.portalUnlocked) {
+        state.setPhase("mission_complete");
+        return "portal_enter";
+      }
+      state.setOracleMessage(
+        "ORACLE // Extraction Portal locked. Breach all 3 security terminals first.",
+        "warning"
+      );
+      return "portal_locked";
+    }
+    return "none";
   },
 
   completeTerminalHack: (id) => {

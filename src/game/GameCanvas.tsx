@@ -5,14 +5,16 @@ import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { LevelScene } from "./LevelScene";
 import { useGameStore } from "@/store/gameStore";
+import { useTouchMode } from "./useTouchMode";
 
 export function GameCanvas() {
   const [pointerLocked, setPointerLocked] = useState(false);
   const phase = useGameStore((s) => s.phase);
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
   const cameraMode = useGameStore((s) => s.cameraMode);
+  const isTouchActive = useTouchMode();
 
-  const dpr: [number, number] =
+  const desktopDpr: [number, number] =
     graphicsQuality === "ultra"
       ? [1, 2]
       : graphicsQuality === "high"
@@ -21,10 +23,15 @@ export function GameCanvas() {
           ? [0.9, 1.2]
           : [0.75, 1];
 
+  // Cap mobile DPR slightly for smooth 60fps & lower thermal throttling
+  const dpr: [number, number] = isTouchActive
+    ? [1, Math.min(desktopDpr[1], 1.4)]
+    : desktopDpr;
+
   return (
     <div
       id="game-canvas-surface"
-      className="relative h-screen w-screen overflow-hidden bg-[#02050e]"
+      className="relative h-screen w-screen touch-none select-none overflow-hidden bg-[#02050e]"
     >
       <Canvas
         shadows={graphicsQuality !== "low"}
@@ -32,6 +39,7 @@ export function GameCanvas() {
         camera={{ fov: 72, near: 0.1, far: 160, position: [0, 1.68, 10] }}
         gl={{
           antialias: graphicsQuality !== "low",
+          powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.18,
         }}
@@ -39,8 +47,8 @@ export function GameCanvas() {
         <LevelScene onLockChange={setPointerLocked} />
       </Canvas>
 
-      {/* Click-to-Lock Mouse Capture Banner while playing without pointer lock */}
-      {phase === "playing" && !pointerLocked && (
+      {/* Desktop-only Click-to-Lock Mouse Capture Banner */}
+      {phase === "playing" && !pointerLocked && !isTouchActive && (
         <div className="fixed inset-0 z-20 flex cursor-pointer items-center justify-center bg-slate-950/55 backdrop-blur-[2px]">
           <div className="neon-border-cyan rounded-xl border border-cyan-400/50 bg-slate-950/90 px-8 py-6 text-center">
             <p className="font-display text-lg font-bold tracking-[0.2em] text-cyan-300">

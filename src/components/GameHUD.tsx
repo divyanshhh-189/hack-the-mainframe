@@ -10,6 +10,7 @@ import {
   Eye,
 } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
+import { useTouchMode } from "@/game/useTouchMode";
 
 export function GameHUD() {
   const phase = useGameStore((s) => s.phase);
@@ -31,6 +32,8 @@ export function GameHUD() {
   const xp = useGameStore((s) => s.xp);
   const credits = useGameStore((s) => s.credits);
 
+  const isTouchActive = useTouchMode();
+
   if (phase !== "playing" && phase !== "hacking") return null;
 
   const hackedCount = terminals.filter((t) => t.hacked).length;
@@ -43,33 +46,33 @@ export function GameHUD() {
   const traceDanger = traceLevel >= 70;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-5">
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 sm:p-5">
       <div className="scanlines fixed inset-0 opacity-25" />
 
       {/* Top Row: Operative Vitals + Mission Objectives */}
-      <div className="relative z-10 flex items-start justify-between gap-4">
-        <div className="neon-border-cyan w-76 rounded-lg border border-cyan-500/40 bg-slate-950/80 p-4 backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+      <div className="relative z-10 flex items-start justify-between gap-2 sm:gap-4">
+        <div className="neon-border-cyan w-[47%] max-w-[185px] rounded-lg border border-cyan-500/40 bg-slate-950/80 p-2.5 backdrop-blur-md sm:w-76 sm:max-w-none sm:p-4">
+          <div className="flex items-center justify-between border-b border-cyan-500/20 pb-1.5 sm:pb-2">
             <div>
-              <p className="font-display text-xs font-bold tracking-[0.2em] text-cyan-300">
-                ZERO // OPERATIVE
+              <p className="font-display text-[10px] font-bold tracking-[0.14em] text-cyan-300 sm:text-xs sm:tracking-[0.2em]">
+                ZERO // HUD
               </p>
-              <p className="text-[11px] text-emerald-400">
+              <p className="hidden text-[11px] text-emerald-400 sm:block">
                 ● NEURAL LINK ONLINE
               </p>
             </div>
-            <div className="text-right text-[11px] text-slate-400">
+            <div className="text-right text-[9px] text-slate-400 sm:text-[11px]">
               <div>XP {xp}</div>
               <div className="text-amber-300">{credits} CR</div>
             </div>
           </div>
 
-          <div className="mt-3 space-y-2 text-xs">
+          <div className="mt-2 space-y-1.5 text-[10px] sm:mt-3 sm:space-y-2 sm:text-xs">
             <div>
-              <div className="mb-1 flex justify-between text-slate-300">
-                <span>INTEGRITY</span>
+              <div className="mb-0.5 flex justify-between text-slate-300 sm:mb-1">
+                <span>HP</span>
                 <span className="font-bold text-cyan-300">
-                  {Math.round(health)} HP
+                  {Math.round(health)}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -81,8 +84,8 @@ export function GameHUD() {
             </div>
 
             <div>
-              <div className="mb-1 flex justify-between text-slate-300">
-                <span>ENERGY</span>
+              <div className="mb-0.5 flex justify-between text-slate-300 sm:mb-1">
+                <span>NRG</span>
                 <span className="font-bold text-sky-300">
                   {Math.round(energy)}%
                 </span>
@@ -96,10 +99,10 @@ export function GameHUD() {
             </div>
 
             <div>
-              <div className="mb-1 flex justify-between">
+              <div className="mb-0.5 flex justify-between sm:mb-1">
                 <span className="flex items-center gap-1 text-slate-300">
-                  <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />
-                  TRACE LEVEL
+                  <ShieldAlert className="h-3 w-3 text-rose-400 sm:h-3.5 sm:w-3.5" />
+                  TRACE
                 </span>
                 <span
                   className={`font-bold ${
@@ -113,7 +116,7 @@ export function GameHUD() {
                   {Math.round(traceLevel)}%
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800 sm:h-2">
                 <div
                   className={`h-full transition-all ${
                     traceDanger
@@ -128,9 +131,9 @@ export function GameHUD() {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-slate-800 pt-1.5 text-[9px] sm:mt-3 sm:pt-2 sm:text-[11px]">
             <span
-              className={`rounded px-2 py-0.5 font-semibold ${
+              className={`rounded px-1.5 py-0.5 font-semibold sm:px-2 ${
                 sentinelState === "ATTACK" || sentinelState === "DETECTED"
                   ? "bg-rose-500/20 text-rose-300"
                   : sentinelState === "SUSPICIOUS"
@@ -138,64 +141,66 @@ export function GameHUD() {
                     : "bg-slate-800 text-slate-300"
               }`}
             >
-              SENTINEL: {sentinelState} ({sentinelDistance.toFixed(1)}m)
+              {sentinelState} ({sentinelDistance.toFixed(0)}m)
             </span>
             {inSafeZone && (
-              <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
-                SAFE NODE
+              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300 sm:px-2">
+                SAFE
               </span>
             )}
           </div>
         </div>
 
         {/* Top-Right: Mission Objectives */}
-        <div className="neon-border-cyan w-80 rounded-lg border border-cyan-500/40 bg-slate-950/80 p-4 backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
-            <span className="font-display text-xs font-bold tracking-[0.14em] text-cyan-300">
+        <div className="neon-border-cyan w-[47%] max-w-[195px] rounded-lg border border-cyan-500/40 bg-slate-950/80 p-2.5 backdrop-blur-md sm:w-80 sm:max-w-none sm:p-4">
+          <div className="flex items-center justify-between gap-1 border-b border-cyan-500/20 pb-1.5 sm:pb-2">
+            <span className="font-display truncate text-[9px] font-bold tracking-[0.1em] text-cyan-300 sm:text-xs sm:tracking-[0.14em]">
               {levelName}
             </span>
-            <span className="text-xs font-bold text-cyan-400">
+            <span className="shrink-0 text-[10px] font-bold text-cyan-400 sm:text-xs">
               {progressPct}%
             </span>
           </div>
 
-          <div className="mt-2.5 space-y-1.5 text-xs">
+          <div className="mt-2 space-y-1 text-[9px] sm:mt-2.5 sm:space-y-1.5 sm:text-xs">
             {terminals.map((t) => (
               <div
                 key={t.id}
-                className={`flex items-center gap-2 ${
+                className={`flex items-center gap-1.5 sm:gap-2 ${
                   t.hacked
                     ? "text-emerald-400 line-through opacity-75"
                     : "text-slate-200"
                 }`}
               >
                 {t.hacked ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400 sm:h-3.5 sm:w-3.5" />
                 ) : (
-                  <Circle className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                  <Circle className="h-3 w-3 shrink-0 text-cyan-400 sm:h-3.5 sm:w-3.5" />
                 )}
-                <span>Hack {t.label}</span>
+                <span className="truncate">{t.label}</span>
               </div>
             ))}
             <div
-              className={`flex items-center gap-2 ${
+              className={`flex items-center gap-1.5 sm:gap-2 ${
                 portalUnlocked ? "font-semibold text-cyan-300" : "text-slate-500"
               }`}
             >
-              <Cpu className="h-3.5 w-3.5 shrink-0" />
-              <span>Enter Extraction Portal (North Deck)</span>
+              <Cpu className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="truncate">Extraction Portal</span>
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px]">
-            <span className="flex items-center gap-1.5 text-purple-300">
-              <Database className="h-3.5 w-3.5" />
-              FRAGMENTS 0{collectedCount}/0{fragments.length}
+          <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-1.5 text-[9px] sm:mt-3 sm:pt-2 sm:text-[11px]">
+            <span className="flex items-center gap-1 text-purple-300">
+              <Database className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              0{collectedCount}/0{fragments.length}
             </span>
-            <span className="flex items-center gap-1 text-cyan-300">
-              <Eye className="h-3.5 w-3.5" />
-              [V] {cameraMode === "first_person" ? "1ST PERSON" : "3RD PERSON"}
-            </span>
+            {!isTouchActive && (
+              <span className="hidden items-center gap-1 text-cyan-300 sm:flex">
+                <Eye className="h-3.5 w-3.5" />
+                [V] {cameraMode === "first_person" ? "1ST PERSON" : "3RD PERSON"}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -214,8 +219,12 @@ export function GameHUD() {
       )}
 
       {/* Bottom Row: Interaction Prompt + ORACLE Transmission */}
-      <div className="relative z-10 flex flex-col items-center gap-3">
-        {phase === "playing" && nearbyTerminal && (
+      <div
+        className={`relative z-10 flex flex-col items-center gap-2 sm:gap-3 ${
+          isTouchActive ? "mb-40 sm:mb-44" : ""
+        }`}
+      >
+        {phase === "playing" && !isTouchActive && nearbyTerminal && (
           <div className="neon-border-cyan rounded-md border border-cyan-400/70 bg-slate-950/90 px-5 py-2 text-xs font-bold tracking-wider text-cyan-200">
             PRESS{" "}
             <span className="rounded bg-cyan-500/30 px-1.5 py-0.5 text-cyan-100">
@@ -225,7 +234,7 @@ export function GameHUD() {
           </div>
         )}
 
-        {phase === "playing" && nearExitPortal && (
+        {phase === "playing" && !isTouchActive && nearExitPortal && (
           <div className="neon-border-cyan rounded-md border border-cyan-400/70 bg-slate-950/90 px-5 py-2 text-xs font-bold tracking-wider text-cyan-200">
             {portalUnlocked
               ? "PRESS [E] TO ENTER EXTRACTION PORTAL"
@@ -233,10 +242,10 @@ export function GameHUD() {
           </div>
         )}
 
-        <div className="flex w-full max-w-3xl items-center justify-between gap-4 rounded-lg border border-slate-800/90 bg-slate-950/85 px-4 py-2.5 backdrop-blur-md">
-          <div className="flex items-center gap-3 text-xs">
+        <div className="flex w-full max-w-md items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-950/80 px-3 py-2 backdrop-blur-md sm:max-w-3xl sm:gap-4 sm:px-4 sm:py-2.5">
+          <div className="flex items-center gap-2 text-[10px] sm:gap-3 sm:text-xs">
             <Radio
-              className={`h-4 w-4 shrink-0 ${
+              className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${
                 oracleMessage.tone === "danger"
                   ? "text-rose-400"
                   : oracleMessage.tone === "warning"
@@ -261,14 +270,16 @@ export function GameHUD() {
             </span>
           </div>
 
-          <div className="shrink-0 border-l border-slate-800 pl-3 text-[11px] text-slate-400">
-            <span className="text-cyan-300">[F]</span> PULSE{" "}
-            {pulseCooldown > 0 ? (
-              <span className="text-amber-400">{pulseCooldown.toFixed(0)}s</span>
-            ) : (
-              <span className="text-emerald-400">READY</span>
-            )}
-          </div>
+          {!isTouchActive && (
+            <div className="hidden shrink-0 border-l border-slate-800 pl-3 text-[11px] text-slate-400 sm:block">
+              <span className="text-cyan-300">[F]</span> PULSE{" "}
+              {pulseCooldown > 0 ? (
+                <span className="text-amber-400">{pulseCooldown.toFixed(0)}s</span>
+              ) : (
+                <span className="text-emerald-400">READY</span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

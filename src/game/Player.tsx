@@ -8,6 +8,8 @@ import { BoxCollider, getLevelConfig } from "./levels/levelRegistry";
 import { useGameStore } from "@/store/gameStore";
 import { soundSystem } from "@/systems/SoundSystem";
 import { ZeroCharacter } from "./ZeroCharacter";
+import { mobileInput } from "./mobileInput";
+import { useTouchMode } from "./useTouchMode";
 
 interface PlayerProps {
   playerPositionRef: React.MutableRefObject<THREE.Vector3>;
@@ -20,6 +22,8 @@ const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 8.6;
 const JUMP_VELOCITY = 6.8;
 const GRAVITY = 18.5;
+const TOUCH_LOOK_SENSITIVITY = 0.0042;
+const MAX_PITCH = 1.35;
 
 function resolveHorizontalCollisions(
   pos: THREE.Vector3,
@@ -92,6 +96,7 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
   const { camera } = useThree();
   const controlsRef =
     useRef<React.ComponentRef<typeof PointerLockControls>>(null);
+  const isTouchActive = useTouchMode();
 
   const keysRef = useRef<Record<string, boolean>>({});
   const footPosRef = useRef(new THREE.Vector3(0, 0, 10));
@@ -101,6 +106,7 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
   const charYawRef = useRef(0);
   const isMovingRef = useRef(false);
 
+  const lookEulerRef = useRef(new THREE.Euler(0, 0, 0, "YXZ"));
   const forwardVec = useRef(new THREE.Vector3());
   const rightVec = useRef(new THREE.Vector3());
   const moveVec = useRef(new THREE.Vector3());
@@ -114,7 +120,7 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
 
   const levelCfg = getLevelConfig(level);
 
-  // Reset player position when starting or restarting a level
+  // Reset player position and touch input when starting or restarting a level
   useEffect(() => {
     const cfg = getLevelConfig(level);
     footPosRef.current.set(...cfg.spawnPos);
@@ -122,6 +128,12 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
     velYRef.current = 0;
     groundedRef.current = true;
     charYawRef.current = 0;
+    mobileInput.moveX = 0;
+    mobileInput.moveY = 0;
+    mobileInput.sprint = false;
+    mobileInput.lookDeltaX = 0;
+    mobileInput.lookDeltaY = 0;
+    mobileInput.jumpQueued = false;
     camera.position.set(
       cfg.spawnPos[0],
       cfg.spawnPos[1] + PLAYER_EYE_HEIGHT,
@@ -131,10 +143,14 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
   }, [sessionRunId, level, camera, playerPositionRef]);
 
   // Release pointer lock immediately when entering Hacking Panel, Pause, or End screens
-  // so 100% mouse cursor control transfers cleanly to the puzzle UI.
   useEffect(() => {
     if (phase !== "playing") {
       onLockChange(false);
+      mobileInput.moveX = 0;
+      mobileInput.moveY = 0;
+      mobileInput.lookDeltaX = 0;
+      mobileInput.lookDeltaY = 0;
+      mobileInput.jumpQueued = false;
       if (document.pointerLockElement) {
         document.exitPointerLock();
       }
@@ -168,21 +184,10 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
       }
 
       if (e.code === "KeyE") {
-        if (store.nearbyTerminalId) {
-          soundSystem.playTerminalOpen();
-          store.openTerminal(store.nearbyTerminalId);
-        } else if (store.nearExitPortal) {
-          if (store.portalUnlocked) {
-            soundSystem.playHackSuccess();
-            store.setPhase("mission_complete");
-          } else {
-            soundSystem.playHackError();
-            store.setOracleMessage(
-              "ORACLE // Extraction Portal locked. Breach all 3 security terminals first.",
-              "warning"
-            );
-          }
-        }
+        const res = store.triggerPrimaryInteract();
+        if (res === "terminal") soundSystem.playTerminalOpen();
+        else if (res === "portal_enter") soundSystem.playHackSuccess();
+        else if (res === "portal_locked") soundSystem.playHackError();
       }
 
       if (e.code === "KeyF") {
@@ -211,20 +216,51 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
     store.tickTimers(dt);
     const cfg = getLevelConfig(store.level);
 
+    // Apply touch look deltas (from MobileControls right-side drag pad)
+    if (mobileInput.lookDeltaX !== 0 || mobileInput.lookDeltaY !== 0) {
+      lookEulerRef.current.setFromQuaternion(camera.quaternion);
+      lookEulerRef.current.y -=
+        mobileInput.lookDeltaX * TOUCH_LOOK_SENSITIVITY * store.mouseSensitivity;
+      lookEulerRef.current.x -=
+        mobileInput.lookDeltaY * TOUCH_LOOK_SENSITIVITY * store.mouseSensitivity;
+      lookEulerRef.current.x = Math.max(
+        -MAX_PITCH,
+        Math.min(MAX_PITCH, lookEulerRef.current.x)
+      );
+      camera.quaternion.setFromEuler(lookEulerRef.current);
+      mobileInput.lookDeltaX = 0;
+      mobileInput.lookDeltaY = 0;
+    }
+
+    // Mobile queued jump
+    if (mobileInput.jumpQueued) {
+      mobileInput.jumpQueued = false;
+      if (groundedRef.current) {
+        velYRef.current = JUMP_VELOCITY;
+        groundedRef.current = false;
+        soundSystem.playJump();
+      }
+    }
+
     const keys = keysRef.current;
-    const isMoving = Boolean(
-      keys["KeyW"] ||
-        keys["KeyS"] ||
-        keys["KeyA"] ||
-        keys["KeyD"] ||
-        keys["ArrowUp"] ||
-        keys["ArrowDown"] ||
-        keys["ArrowLeft"] ||
-        keys["ArrowRight"]
-    );
+    const kbX =
+      (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0) -
+      (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0);
+    const kbY =
+      (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) -
+      (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
+
+    const inputX = Math.max(-1, Math.min(1, kbX + mobileInput.moveX));
+    const inputY = Math.max(-1, Math.min(1, kbY + mobileInput.moveY));
+    const inputMag = Math.min(1, Math.hypot(inputX, inputY));
+    const isMoving = inputMag > 0.05;
     isMovingRef.current = isMoving;
 
-    const wantsSprint = (keys["ShiftLeft"] || keys["ShiftRight"]) && isMoving;
+    const wantsSprint =
+      (Boolean(keys["ShiftLeft"] || keys["ShiftRight"]) ||
+        mobileInput.sprint ||
+        inputMag > 0.88) &&
+      isMoving;
     const canSprint = wantsSprint && store.energy > 4;
 
     if (canSprint) {
@@ -233,7 +269,7 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
       store.setEnergy(store.energy + 14 * dt);
     }
 
-    const speed = canSprint ? SPRINT_SPEED : WALK_SPEED;
+    const speed = (canSprint ? SPRINT_SPEED : WALK_SPEED) * inputMag;
 
     camera.getWorldDirection(forwardVec.current);
     forwardVec.current.y = 0;
@@ -245,13 +281,11 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
     rightVec.current.crossVectors(forwardVec.current, camera.up).normalize();
 
     moveVec.current.set(0, 0, 0);
-    if (keys["KeyW"] || keys["ArrowUp"]) moveVec.current.add(forwardVec.current);
-    if (keys["KeyS"] || keys["ArrowDown"]) moveVec.current.sub(forwardVec.current);
-    if (keys["KeyD"] || keys["ArrowRight"]) moveVec.current.add(rightVec.current);
-    if (keys["KeyA"] || keys["ArrowLeft"]) moveVec.current.sub(rightVec.current);
-
-    if (moveVec.current.lengthSq() > 0) {
-      moveVec.current.normalize();
+    if (isMoving) {
+      moveVec.current
+        .addScaledVector(forwardVec.current, inputY)
+        .addScaledVector(rightVec.current, inputX)
+        .normalize();
       charYawRef.current = Math.atan2(-moveVec.current.x, -moveVec.current.z);
       moveVec.current.multiplyScalar(speed * dt);
     } else {
@@ -283,7 +317,6 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
       groundedRef.current = false;
     }
 
-    // Respawn safety if player falls
     if (foot.y < -12) {
       foot.set(...cfg.spawnPos);
       velYRef.current = 0;
@@ -296,7 +329,6 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
       bobOffset = Math.sin(bobPhaseRef.current) * 0.045;
     }
 
-    // Position camera according to First-Person vs Third-Person perspective
     if (store.cameraMode === "first_person") {
       camera.position.set(
         foot.x,
@@ -308,13 +340,17 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
       const backDist = 4.2;
       const shoulderRight = 0.45;
       const targetCamX =
-        foot.x - camDirVec.current.x * backDist + rightVec.current.x * shoulderRight;
+        foot.x -
+        camDirVec.current.x * backDist +
+        rightVec.current.x * shoulderRight;
       const targetCamY = Math.max(
         foot.y + 0.85,
         foot.y + 2.15 - camDirVec.current.y * 1.9
       );
       const targetCamZ =
-        foot.z - camDirVec.current.z * backDist + rightVec.current.z * shoulderRight;
+        foot.z -
+        camDirVec.current.z * backDist +
+        rightVec.current.z * shoulderRight;
 
       camera.position.set(targetCamX, targetCamY, targetCamZ);
     }
@@ -376,7 +412,7 @@ export function Player({ playerPositionRef, onLockChange }: PlayerProps) {
 
   return (
     <>
-      {phase === "playing" && (
+      {phase === "playing" && !isTouchActive && (
         <PointerLockControls
           ref={controlsRef}
           selector="#game-canvas-surface"

@@ -27,7 +27,7 @@ export function MissionComplete() {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-md">
       <div
-        className={`w-full max-w-md overflow-hidden rounded-xl border bg-[#050b18] text-center ${
+        className={`max-h-[92svh] w-full max-w-md overflow-y-auto rounded-xl border bg-[#050b18] text-center ${
           isVictory
             ? "neon-border-cyan border-cyan-400/60"
             : "neon-border-crimson border-rose-500/60"

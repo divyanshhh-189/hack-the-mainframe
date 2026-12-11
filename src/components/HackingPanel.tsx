@@ -20,6 +20,7 @@ import {
   HackingPuzzle,
 } from "@/systems/HackingSystem";
 import { soundSystem } from "@/systems/SoundSystem";
+import { useTouchMode } from "@/game/useTouchMode";
 
 function CircuitTileView({
   connections,
@@ -43,7 +44,7 @@ function CircuitTileView({
       tabIndex={-1}
       onClick={onClick}
       disabled={fixed}
-      className={`relative flex h-20 w-20 touch-manipulation select-none items-center justify-center rounded-lg border transition-all ${
+      className={`relative flex h-16 w-16 touch-manipulation select-none items-center justify-center rounded-lg border transition-all sm:h-20 sm:w-20 ${
         energized
           ? "border-cyan-400 bg-cyan-950/50 shadow-[0_0_15px_rgba(0,240,255,0.28)]"
           : "border-slate-700 bg-slate-900/90 hover:border-cyan-500/60"
@@ -129,6 +130,7 @@ export function HackingPanel() {
   const setPhase = useGameStore((s) => s.setPhase);
   const completeTerminalHack = useGameStore((s) => s.completeTerminalHack);
   const adjustTrace = useGameStore((s) => s.adjustTrace);
+  const isTouchActive = useTouchMode();
 
   const initialPuzzle = useMemo<HackingPuzzle | null>(() => {
     if (!activeTerminalId) return null;
@@ -295,22 +297,22 @@ export function HackingPanel() {
       onPointerDown={(e) => e.stopPropagation()}
       className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/82 p-4 backdrop-blur-md"
     >
-      <div className="neon-border-cyan w-full max-w-lg rounded-xl border border-cyan-400/50 bg-[#050b18] p-6 text-slate-100">
+      <div className="neon-border-cyan max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-xl border border-cyan-400/50 bg-[#050b18] p-4 text-slate-100 sm:p-6">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-cyan-500/30 pb-3">
           <div className="flex items-center gap-2.5">
             <TerminalIcon className="h-5 w-5 shrink-0 text-cyan-400" />
-            <h2 className="font-display text-sm font-bold tracking-[0.14em] text-cyan-300">
+            <h2 className="font-display text-xs font-bold tracking-[0.12em] text-cyan-300 sm:text-sm sm:tracking-[0.14em]">
               {initialPuzzle.title}
             </h2>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
               <MousePointerClick className="h-3 w-3" />
-              MOUSE SOLVE
+              {isTouchActive ? "TOUCH SOLVE" : "MOUSE SOLVE"}
             </span>
-            {isDataPuzzle && (
-              <span className="flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+            {isDataPuzzle && !isTouchActive && (
+              <span className="hidden items-center gap-1 rounded border border-cyan-500/40 bg-cyan-950/50 px-2 py-0.5 text-[10px] font-bold text-cyan-300 sm:flex">
                 <Keyboard className="h-3 w-3" />
                 0-9 INPUT
               </span>

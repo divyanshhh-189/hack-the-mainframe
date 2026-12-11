@@ -553,7 +553,7 @@ export function LevelEnvironment({ config }: { config: LevelConfig }) {
           anchorY="middle"
         >
           {portalUnlocked
-            ? "EXTRACTION PORTAL // PRESS [E] TO ENTER"
+            ? "EXTRACTION PORTAL // READY TO EXTRACT"
             : "EXTRACTION PORTAL [LOCKED]"}
         </Text>
         {showDynamicLights && (

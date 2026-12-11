@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   CameraMode,
   GraphicsQuality,
+  TouchControlsMode,
   useGameStore,
 } from "@/store/gameStore";
 import { soundSystem } from "@/systems/SoundSystem";
@@ -14,6 +15,7 @@ export function PauseMenu() {
   const setPhase = useGameStore((s) => s.setPhase);
   const startLevel = useGameStore((s) => s.startLevel);
   const cameraMode = useGameStore((s) => s.cameraMode);
+  const touchControls = useGameStore((s) => s.touchControls);
   const mouseSensitivity = useGameStore((s) => s.mouseSensitivity);
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
   const showAtmosphericFog = useGameStore((s) => s.showAtmosphericFog);
@@ -26,7 +28,7 @@ export function PauseMenu() {
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/82 p-4 backdrop-blur-md">
-      <div className="neon-border-cyan w-full max-w-md rounded-xl border border-cyan-400/50 bg-[#050b18] p-6">
+      <div className="neon-border-cyan max-h-[92svh] w-full max-w-md overflow-y-auto rounded-xl border border-cyan-400/50 bg-[#050b18] p-5 sm:p-6">
         <h2 className="font-display text-center text-xl font-bold tracking-[0.2em] text-cyan-300">
           SYSTEM PAUSED
         </h2>
@@ -58,6 +60,32 @@ export function PauseMenu() {
                   }`}
                 >
                   {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Touch Controls */}
+          <div>
+            <span className="mb-1.5 block text-slate-300">
+              MOBILE TOUCH CONTROLS
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {(["auto", "on", "off"] as TouchControlsMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => {
+                    soundSystem.playClick();
+                    updateSettings({ touchControls: mode });
+                  }}
+                  className={`cursor-pointer rounded border py-1.5 uppercase transition ${
+                    touchControls === mode
+                      ? "border-cyan-400 bg-cyan-500/25 font-bold text-cyan-200"
+                      : "border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500"
+                  }`}
+                >
+                  {mode}
                 </button>
               ))}
             </div>

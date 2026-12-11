@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GraphicsQuality,
+  TouchControlsMode,
   useGameStore,
 } from "@/store/gameStore";
 import { LEVELS } from "@/game/levels/levelRegistry";
@@ -59,6 +60,7 @@ export function MainMenu() {
 
   const startLevel = useGameStore((s) => s.startLevel);
   const cameraMode = useGameStore((s) => s.cameraMode);
+  const touchControls = useGameStore((s) => s.touchControls);
   const mouseSensitivity = useGameStore((s) => s.mouseSensitivity);
   const graphicsQuality = useGameStore((s) => s.graphicsQuality);
   const showAtmosphericFog = useGameStore((s) => s.showAtmosphericFog);
@@ -305,6 +307,31 @@ export function MainMenu() {
           <div className="mt-2 max-w-[540px] space-y-4 rounded-2xl border border-cyan-500/25 bg-[#0b1428] p-5 text-xs">
             <div>
               <span className="mb-2 block font-bold tracking-wider text-cyan-300">
+                MOBILE TOUCH CONTROLS (JOYSTICK + TOUCH LOOK)
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {(["auto", "on", "off"] as TouchControlsMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      soundSystem.playClick();
+                      updateSettings({ touchControls: mode });
+                    }}
+                    className={`cursor-pointer rounded-lg border py-2 font-bold uppercase transition ${
+                      touchControls === mode
+                        ? "border-cyan-400 bg-cyan-500/25 text-cyan-200"
+                        : "border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500"
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="mb-2 block font-bold tracking-wider text-cyan-300">
                 GRAPHICS QUALITY PRESET
               </span>
               <div className="grid grid-cols-4 gap-2">
@@ -438,7 +465,11 @@ export function MainMenu() {
             </div>
             <div>
               <dt>Puzzle control</dt>
-              <dd>Mouse Solve · Keyboard 0-9 Data Entry</dd>
+              <dd>Touch / Mouse Solve · Keyboard 0-9 Data Entry</dd>
+            </div>
+            <div>
+              <dt>Mobile play</dt>
+              <dd>Dual-Thumb Virtual Joystick + Touch Look</dd>
             </div>
             <div>
               <dt>Sectors</dt>
